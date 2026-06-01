@@ -13,11 +13,15 @@
   "type": "module",
   "dependencies": {
     "@hono/node-server": "^2.0.4",
+    "@simplewebauthn/server": "^13.3.1",
     "dotenv": "^17.4.2",
     "hono": "^4.12.23",
-    "mongoose": "^9.6.3"
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.6.3",
+    "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^25.9.1",
     "tsx": "^4.22.3",
     "typescript": "^6.0.3"
