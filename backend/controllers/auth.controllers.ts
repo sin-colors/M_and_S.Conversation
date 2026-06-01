@@ -94,9 +94,6 @@ export async function getSignupOptions(c: Context) {
   }
 }
 
-// const meruProfilePic = `https://api.dicebear.com/9.x/avataaars/svg?seed=${username}&top=bigHair,bob,curvy,straight01,straightAndStrand`;
-// const shingoProfilePic = `https://api.dicebear.com/9.x/avataaars/svg?seed=${username}&top=shortFlat,shortRound,theCaesar,shaggy,shortWaved,shortCurly`;
-
 /**
  * 登録の実行: ブラウザからのレスポンスを検証して保存
  */
@@ -132,9 +129,15 @@ export async function verifySignup(c: Context) {
       // const {id, publicKey, counter} = credential;
       const { id, publicKey, counter } =
         verification.registrationInfo.credential;
+      const meruProfilePic = `https://api.dicebear.com/9.x/avataaars/svg?seed=${username}&top=bigHair,bob,curvy,straight01,straightAndStrand`;
+      const shingoProfilePic = `https://api.dicebear.com/9.x/avataaars/svg?seed=${username}&top=shortFlat,shortRound,theCaesar,shaggy,shortWaved,shortCurly`;
       const user = await User.create({
         username,
         password: pending.tempData.password,
+        profilePic:
+          pending.tempData.password === "meru"
+            ? meruProfilePic
+            : shingoProfilePic,
         credentials: [
           {
             credentialID: Buffer.from(id),
