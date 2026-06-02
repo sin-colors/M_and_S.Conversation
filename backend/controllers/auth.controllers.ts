@@ -8,6 +8,10 @@ import {
 import PendingAuth from "../models/pendingAuth";
 import jwt from "jsonwebtoken";
 import type { RegistrationResponseJSON } from "@simplewebauthn/server";
+import {
+  SignupOptionType,
+  SignupVerificationType,
+} from "../schemas/auth.scema";
 
 export function signup(c: Context) {
   console.log("Signup User");
@@ -17,20 +21,20 @@ export function signup(c: Context) {
 const rpID = "localhost";
 const origin = `http://${rpID}:5173`; // フロントエンドのURL
 
-const getSignupOptionsSchema = z.object({
-  username: z.string(),
-  password: z.enum(["meru", "shingo"], {
-    message: "合言葉が違います",
-  }),
-});
-
 /**
  * 登録の準備: チャレンジを作成してフロントに返す
  */
-export async function getSignupOptions(c: Context) {
+export async function getSignupOptions(
+  c: Context<any, any, { out: { json: SignupOptionType } }>,
+  // Context<Env, Path, Input>
+  // 第1引数 (Env): 環境変数や c.set で入れた変数の型
+  // 第2引数 (Path): URLパスの型
+  // 第3引数 (Input): バリデーションライブラリ（zValidatorなど）が解析した結果の型
+) {
   try {
-    const json = await c.req.json();
-    const { username, password } = getSignupOptionsSchema.parse(json);
+    // const json = await c.req.json();
+    // const { username, password } = getSignupOptionsSchema.parse(json);
+    const { username, password } = c.req.valid("json");
 
     // すでに登録されている全ユーザーを取得
     const allUser = await User.find();
@@ -77,14 +81,6 @@ export async function getSignupOptions(c: Context) {
 
     return c.json(options);
   } catch (err) {
-    if (err instanceof z.ZodError) {
-      const formattedErrors = z.treeifyError(err);
-      console.log("バリデーションに失敗しました: ", formattedErrors);
-      return c.json(
-        { error: "入力内容が正しくありません", details: formattedErrors },
-        400,
-      );
-    }
     const errorData = err instanceof Error ? err.message : String(err);
     console.log("getSignupOptions関数内でエラーが発生しました: ", errorData);
     return c.json(
@@ -97,17 +93,13 @@ export async function getSignupOptions(c: Context) {
 /**
  * 登録の実行: ブラウザからのレスポンスを検証して保存
  */
-const verifySignupSchema = z.object({
-  username: z.string(),
-  registrationResponse: z.custom<RegistrationResponseJSON>().refine((data) => {
-    return typeof data === "object" && data !== null;
-  }, "不正な登録データです"),
-});
-
-export async function verifySignup(c: Context) {
+export async function verifySignup(
+  c: Context<any, any, { out: { json: SignupVerificationType } }>,
+) {
   try {
-    const json = await c.req.json();
-    const { username, registrationResponse } = verifySignupSchema.parse(json);
+    // const json = await c.req.json();
+    // const { username, registrationResponse } = verifySignupSchema.parse(json);
+    const { username, registrationResponse } = c.req.valid("json");
 
     // 一時保存から探す
     const pending = await PendingAuth.findOne({ identifier: username });
@@ -117,6 +109,8 @@ export async function verifySignup(c: Context) {
         400,
       );
 
+    // 検証失敗（データは正しいが、署名が合わない等）の場合、{ verified: false } というオブジェクトを返す
+    // 例外（データ自体が壊れている、不正な形式など）の場合、Error を投げる
     const verification = await verifyRegistrationResponse({
       response: registrationResponse,
       expectedChallenge: pending.challenge,
@@ -124,41 +118,44 @@ export async function verifySignup(c: Context) {
       expectedRPID: rpID,
     });
 
-    if (verification.verified && verification.registrationInfo) {
-      // const { credential } = verification.registrationInfo;
-      // const {id, publicKey, counter} = credential;
-      const { id, publicKey, counter } =
-        verification.registrationInfo.credential;
-      const meruProfilePic = `https://api.dicebear.com/9.x/avataaars/svg?seed=${username}&top=bigHair,bob,curvy,straight01,straightAndStrand`;
-      const shingoProfilePic = `https://api.dicebear.com/9.x/avataaars/svg?seed=${username}&top=shortFlat,shortRound,theCaesar,shaggy,shortWaved,shortCurly`;
-      const user = await User.create({
-        username,
-        password: pending.tempData.password,
-        profilePic:
-          pending.tempData.password === "meru"
-            ? meruProfilePic
-            : shingoProfilePic,
-        credentials: [
-          {
-            credentialID: Buffer.from(id),
-            publicKey: Buffer.from(publicKey),
-            counter,
-            transports: registrationResponse.response.transports,
-          },
-        ],
-      });
-      await pending.deleteOne();
-      // JWT発行
-      const token = jwt.sign({ userId: user._id }, process.env.JWT_SECRET!, {
-        expiresIn: "15d",
-      });
-      return c.json({ success: true, token }, 201);
-    }
-    return c.json({ error: "" }, 400);
+    // 検証に失敗、または情報が足りない場合
+    if (!verification.verified || !verification.registrationInfo)
+      return c.json({ error: "パスキーの検証に失敗しました" }, 400);
+
+    // const { credential } = verification.registrationInfo;
+    // const {id, publicKey, counter} = credential;
+    const { id, publicKey, counter } = verification.registrationInfo.credential;
+    const meruProfilePic = `https://api.dicebear.com/9.x/avataaars/svg?seed=${username}&top=bigHair,bob,curvy,straight01,straightAndStrand`;
+    const shingoProfilePic = `https://api.dicebear.com/9.x/avataaars/svg?seed=${username}&top=shortFlat,shortRound,theCaesar,shaggy,shortWaved,shortCurly`;
+    const user = await User.create({
+      username,
+      password: pending.tempData.password,
+      profilePic:
+        pending.tempData.password === "meru"
+          ? meruProfilePic
+          : shingoProfilePic,
+      credentials: [
+        {
+          credentialID: Buffer.from(id),
+          publicKey: Buffer.from(publicKey),
+          counter,
+          transports: registrationResponse.response.transports,
+        },
+      ],
+    });
+    await pending.deleteOne();
+    // JWT発行
+    const token = jwt.sign({ userId: user._id }, process.env.JWT_SECRET!, {
+      expiresIn: "15d",
+    });
+    return c.json({ success: true, token }, 201);
   } catch (err) {
     const errorData = err instanceof Error ? err.message : String(err);
     console.log("verifySignup実行中にエラーが発生しました: ", errorData);
-    return c.json({ error: "検証に失敗しました" }, 400);
+    return c.json(
+      { error: "verifySignup実行中にサーバー内でエラーが発生しました" },
+      500,
+    );
   }
 }
 
