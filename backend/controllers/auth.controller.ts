@@ -1,22 +1,16 @@
 import { Context } from "hono";
-import z from "zod";
-import User from "../models/user";
 import {
   generateRegistrationOptions,
   verifyRegistrationResponse,
 } from "@simplewebauthn/server";
-import PendingAuth from "../models/pendingAuth";
 import jwt from "jsonwebtoken";
-import type { RegistrationResponseJSON } from "@simplewebauthn/server";
+import User from "../models/user.model";
+import PendingAuth from "../models/pendingAuth.model";
 import {
   SignupOptionType,
   SignupVerificationType,
-} from "../schemas/auth.scema";
+} from "../schemas/auth.schema";
 
-export function signup(c: Context) {
-  console.log("Signup User");
-  return c.text("Signup User");
-}
 // RP (Relay Party) の設定。通常はドメイン名
 const rpID = "localhost";
 const origin = `http://${rpID}:5173`; // フロントエンドのURL

@@ -2,7 +2,7 @@
 import dotenv from "dotenv";
 import { Hono } from "hono";
 import { serve } from "@hono/node-server";
-import authRoutes from "./routes/auth.routes";
+import authRoutes from "./routes/auth.route";
 import connectToMongoDB from "./db/connectToMongoDB";
 
 dotenv.config();

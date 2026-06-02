@@ -4,13 +4,13 @@ import {
   login,
   logout,
   verifySignup,
-} from "../controllers/auth.controllers";
+} from "../controllers/auth.controller";
 import z from "zod";
 import { zValidator } from "@hono/zod-validator";
 import {
   getSignupOptionsSchema,
   verifySignupSchema,
-} from "../schemas/auth.scema";
+} from "../schemas/auth.schema";
 
 const auth = new Hono();
 
