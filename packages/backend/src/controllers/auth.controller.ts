@@ -6,10 +6,11 @@ import {
 import jwt from "jsonwebtoken";
 import User from "../models/user.model";
 import PendingAuth from "../models/pendingAuth.model";
-import {
+import type {
   SignupOptionType,
   SignupVerificationType,
 } from "../schemas/auth.schema";
+import type { BlankEnv } from "hono/types";
 
 // RP (Relay Party) の設定。通常はドメイン名
 const rpID = "localhost";
@@ -19,7 +20,7 @@ const origin = `http://${rpID}:5173`; // フロントエンドのURL
  * 登録の準備: チャレンジを作成してフロントに返す
  */
 export async function getSignupOptions(
-  c: Context<any, any, { out: { json: SignupOptionType } }>,
+  c: Context<BlankEnv, string, { out: { json: SignupOptionType } }>,
   // Context<Env, Path, Input>
   // 第1引数 (Env): 環境変数や c.set で入れた変数の型
   // 第2引数 (Path): URLパスの型
@@ -88,7 +89,7 @@ export async function getSignupOptions(
  * 登録の実行: ブラウザからのレスポンスを検証して保存
  */
 export async function verifySignup(
-  c: Context<any, any, { out: { json: SignupVerificationType } }>,
+  c: Context<BlankEnv, string, { out: { json: SignupVerificationType } }>,
 ) {
   try {
     // const json = await c.req.json();

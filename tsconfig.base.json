@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true, // 強く推奨：型安全性を最大限に高める
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+
+    /* 共通のリンティングルール（提示されたもの） */
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "erasableSyntaxOnly": true,
+    "noFallthroughCasesInSwitch": true,
+
+    /* モノレポ用のパス解決（プロジェクトルートからの相対パス） */
+    "paths": {
+      "@you-and-me-conversation-app/shared": ["./packages/shared/src/index.ts"]
+    }
+  }
+}

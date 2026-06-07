@@ -11,4 +11,10 @@ export default defineConfig({
       "@": path.resolve(__dirname, "./src"),
     },
   },
+  server: {
+    fs: {
+      // frontendフォルダから見て2つ上がプロジェクトルートの場合
+      allow: ["../.."],
+    },
+  },
 });
